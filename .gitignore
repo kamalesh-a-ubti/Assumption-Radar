@@ -1,0 +1,25 @@
+# Node
+node_modules/
+.pnpm-store/
+.turbo/
+.next/
+out/
+coverage/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+
+# Env
+.env
+.env.local
+
+# IDE/OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Supabase
+.supabase/
