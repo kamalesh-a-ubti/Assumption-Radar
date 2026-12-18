@@ -1,11 +1,91 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { createClient } from "../../../lib/supabase/client";
+
 export default function LoginPage() {
+  const router = useRouter();
+  const supabase = createClient();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (signInError) {
+      setError(signInError.message);
+      setIsSubmitting(false);
+      return;
+    }
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      setError("Sign in failed. Please try again.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    router.push(profile?.status === "pending" ? "/pending-approval" : "/dashboard");
+    router.refresh();
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center p-8">
+    <main className="mx-auto flex min-h-screen w-full max-w-md items-center justify-center p-8">
       <section className="w-full rounded-2xl border border-white/40 bg-white/70 p-10 shadow-xl backdrop-blur-md dark:bg-slate-950/40">
         <h1 className="text-3xl font-semibold">Sign in</h1>
         <p className="mt-3 text-sm text-slate-500 dark:text-slate-300">
-          Phase 1 placeholder. Supabase auth form is added in a later phase.
+          Welcome back to Assumption Radar.
         </p>
+
+        <form className="mt-6 space-y-4" onSubmit={onSubmit}>
+          <label className="block text-sm">
+            <span className="mb-1 block">Email</span>
+            <input
+              required
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+            />
+          </label>
+
+          <label className="block text-sm">
+            <span className="mb-1 block">Password</span>
+            <input
+              required
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+            />
+          </label>
+
+          {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isSubmitting ? "Signing in..." : "Sign in"}
+          </button>
+        </form>
       </section>
     </main>
   );

@@ -1,9 +1,9 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, health
+from app.routers import assumptions, audit, auth, cron, decisions, health, impact, notifications, rbac, tasks
 
 settings = get_settings()
 
@@ -18,6 +18,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
+    code = "http_error"
+    if exc.status_code == 401:
+        code = "unauthorized"
+    elif exc.status_code == 403:
+        code = "forbidden"
+    elif exc.status_code == 404:
+        code = "not_found"
+    elif exc.status_code == 400:
+        code = "bad_request"
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": code, "message": str(exc.detail)}},
+    )
 
 
 @app.exception_handler(404)
@@ -38,3 +56,11 @@ async def internal_error_handler(_: Request, __: Exception) -> JSONResponse:
 
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(rbac.router, prefix="/api")
+app.include_router(decisions.router, prefix="/api")
+app.include_router(assumptions.router, prefix="/api")
+app.include_router(audit.router, prefix="/api")
+app.include_router(impact.router, prefix="/api")
+app.include_router(tasks.router, prefix="/api")
+app.include_router(notifications.router, prefix="/api")
+app.include_router(cron.router, prefix="/api")
